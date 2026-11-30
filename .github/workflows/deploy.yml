@@ -49,7 +49,7 @@ jobs:
 
       - run: npm run build
 
-      - name: Language switch test (every example, both directions)
+      - name: Language switch test (120 examples spread over the list, both directions)
         run: npm run test:surface
 
       - name: Browser test

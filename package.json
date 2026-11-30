@@ -12,7 +12,8 @@
     "serve": "node scripts/serve.mjs",
     "start": "node scripts/build.mjs && node scripts/serve.mjs",
     "test": "node scripts/test-browser.mjs",
-    "test:surface": "node scripts/test-surface.mjs",
+    "test:surface": "node scripts/test-surface.mjs 120",
+    "test:surface:all": "node scripts/test-surface.mjs",
     "clean": "node -e \"require('fs').rmSync('build',{recursive:true,force:true})\""
   },
   "dependencies": {

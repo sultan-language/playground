@@ -1,13 +1,15 @@
-// Checks the Arabic/English switch: every example is converted to the other
+// Checks the Arabic/English switch: an example is converted to the other
 // surface and must still compile (`sultanc check`). Run after gen-assets:
-//   node scripts/test-surface.mjs [limit]
+//   node scripts/test-surface.mjs          every example (about 4 s each)
+//   node scripts/test-surface.mjs 120      120 examples spread evenly over
+//                                          the list, both languages (CI)
 import { readFile } from "node:fs/promises";
 import { WASI, File, Directory, PreopenDirectory, ConsoleStdout, OpenFile, WASIProcExit } from "@bjorn3/browser_wasi_shim";
 import { buildMaps, convert } from "../src/surface.js";
 import { ASSETS } from "./paths.mjs";
 
 const enc = new TextEncoder();
-const limit = Number(process.argv[2] || 1e9);
+const limit = Number(process.argv[2] || 0);
 const std = JSON.parse(await readFile(`${ASSETS}/std.json`, "utf8"));
 const ex = JSON.parse(await readFile(`${ASSETS}/examples.json`, "utf8"));
 const maps = buildMaps(JSON.parse(await readFile(`${ASSETS}/surface.json`, "utf8")));
@@ -37,10 +39,14 @@ async function check(files, path) {
   return { code, err };
 }
 
+const entries = ex.index.filter((item) => item.entry);
+const step = limit > 0 && limit < entries.length ? entries.length / limit : 1;
+const picked = [];
+for (let i = 0; i < entries.length && picked.length < (limit || entries.length); i += step) picked.push(entries[Math.floor(i)]);
+
 let ok = 0, bad = 0, baseBad = 0, n = 0;
 const failures = [];
-for (const item of ex.index) {
-  if (!item.entry || n >= limit) continue;
+for (const item of picked) {
   n++;
   const target = item.lang === "en" ? "ar" : "en";
   const base = await check(ex.files, item.path);
@@ -50,5 +56,5 @@ for (const item of ex.index) {
   if (r.code === 0) ok++;
   else { bad++; failures.push({ path: item.path, err: r.err.split("\n").slice(0, 2).join(" | ") }); }
 }
-console.log(`examples checked: ${n}; base failing: ${baseBad}; converted OK: ${ok}; converted failing: ${bad}`);
+console.log(`examples checked: ${n} of ${entries.length}; base failing: ${baseBad}; converted OK: ${ok}; converted failing: ${bad}`);
 for (const f of failures) console.log("FAIL", f.path, "::", f.err);
