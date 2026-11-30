@@ -2,7 +2,7 @@
 // sources, which every checkout of the compiler repository contains:
 //
 //   compiler/frontend/lexer/keywords/keyword_registry.sn     keyword spellings per token
-//   compiler/frontend/lexer/keywords/deprecated_registry.sn  old spellings still accepted
+//   compiler/frontend/lexer/keywords/renamed_registry.sn     old spellings, no longer keywords
 //   compiler/frontend/types/builtins_generated.sn            built-in type names
 //   compiler/frontend/types/contextual_names_generated.sn    vector / option / result
 //   compiler/frontend/lexer/identifiers.sn                   identifier start / rest scalars
@@ -23,7 +23,7 @@ export async function readRegistry(checkout) {
   const need = (what, list) => { if (!list.length) throw new Error(`registry: no ${what} found; the compiler's generated source may have changed shape`); return list; };
 
   // Keywords: «spelling» -> token. Each token has one English spelling and one
-  // canonical Arabic spelling, plus any deprecated Arabic spellings.
+  // Arabic spelling.
   const kw = await read("compiler/frontend/lexer/keywords/keyword_registry.sn");
   const byToken = new Map();
   for (const m of kw.matchAll(/«([^»]+)»\)\)\s*\{\s*أرجع\s+مطابقة_كلمة\.محجوزة\(رمز\.([^\s(]+)\(\)\)/g)) {
@@ -31,17 +31,19 @@ export async function readRegistry(checkout) {
     byToken.get(m[2]).push(m[1]);
   }
   need("keywords", [...byToken.keys()]);
-  const dep = await read("compiler/frontend/lexer/keywords/deprecated_registry.sn");
-  const deprecated = new Set([...dep.matchAll(/القديمة:\s*«([^»]+)»/g)].map((m) => m[1]));
+  // Renamed spellings are not keywords any more: the compiler rejects them where
+  // the keyword was written (SULTANC-SYNTAX-RENAMED-SPELLING). They never
+  // become pairs, so the editor neither highlights nor converts them.
+  const ren = await read("compiler/frontend/lexer/keywords/renamed_registry.sn");
+  const renamed = new Set(need("renamed spellings", [...ren.matchAll(/القديمة:\s*«([^»]+)»/g)].map((m) => m[1])));
 
   const pairs = [], deprecatedPairs = [], spellingsOf = new Map();
   for (const [token, spellings] of byToken) {
     const en = spellings.find((s) => !isArabic(s));
     const arabic = spellings.filter(isArabic);
-    const canonical = arabic.find((s) => !deprecated.has(s));
+    const canonical = arabic.find((s) => !renamed.has(s));
     if (!en || !canonical) continue;
     pairs.push([canonical, en]);
-    for (const old of arabic.filter((s) => s !== canonical)) deprecatedPairs.push([old, en]);
     spellingsOf.set(canonical, spellings);
   }
 
@@ -66,7 +68,8 @@ export async function readRegistry(checkout) {
   }
   need("built-in types", types);
 
-  // Contextual types: vector, option, result (and deprecated spellings).
+  // Contextual types: vector, option, result (and their other Arabic spellings,
+  // which the compiler still accepts, e.g. اختيار for option).
   const ctx = await read("compiler/frontend/types/contextual_names_generated.sn");
   for (const m of ctx.matchAll(/عرف\s+تهجئة_عرض_(\S+?)_مدمجة\(\):\s*نص\s*\{\s*أرجع\s+«([^»]+)»;/g)) {
     const en = ctx.match(new RegExp(`تهجئة_عرض_${m[1]}_مدمجة_إنجليزية\\(\\):\\s*نص\\s*\\{\\s*أرجع\\s+«([^»]+)»;`));

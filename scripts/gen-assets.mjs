@@ -62,13 +62,13 @@ const { types, literals } = registry;
 pairs.push(["الرئيسية", "main"]);
 // Built-in constructors of the contextual result/option types
 // (matched by name in compiler/frontend/types/type_semantic_shape_queries.sn).
-pairs.push(["نتيجة.نجح", "result.ok"], ["نتيجة.خطأ", "result.err"]);
+pairs.push(["نتيجة.نجح", "result.ok"], ["نتيجة.فشل", "result.err"]);
 pairs.push(["اختياري.موجود", "option.some"], ["اختياري.لا_شيء", "option.none"]);
-// Deprecated Arabic spellings (accepted by the compiler for one release): they
-// convert to English, and English converts back to the canonical spelling,
-// because the canonical pairs above are registered first.
+// Other Arabic spellings the compiler accepts (اختيار for option): they convert
+// to English, and English converts back to the canonical spelling, because the
+// canonical pairs above are registered first.
 pairs.push(...registry.deprecatedPairs);
-pairs.push(["اختيار.بعض", "option.some"], ["اختياري.بعض", "option.some"], ["اختيار.لا_شيء", "option.none"]);
+pairs.push(["اختيار.موجود", "option.some"], ["اختيار.لا_شيء", "option.none"]);
 // Built-in primitives (compiler/frontend/names/primitive_registry.sn).
 const prim = await readFile(path.join(checkout, "compiler/frontend/names/primitive_registry.sn"), "utf8");
 for (const m of prim.matchAll(/سجل_بدائيا_واحدا\([^«]*«([^»]+)»,\s*«([^»]+)»/g)) if (m[1] !== m[2]) pairs.push([m[1], m[2]]);

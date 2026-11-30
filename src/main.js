@@ -101,7 +101,7 @@ const TARGETS = [["browser", "targetBrowser"], ["interpreter", "targetInterp"], 
 const RUNS_HERE = new Set(["browser", "interpreter"]);
 
 const NEW_FILE = {
-  ar: `استورد std.io.println;\n\nعرف الرئيسية(): عدد {\n    ليكن التحية: نص = "مرحبا بالعالم";\n    اطبع_سطر(التحية);\n    أرجع 0;\n}\n`,
+  ar: `استورد المكتبة.دخ.اطبع_سطر;\n\nعرف الرئيسية(): عدد {\n    ليكن التحية: نص = "مرحبا بالعالم";\n    اطبع_سطر(التحية);\n    أرجع 0;\n}\n`,
   en: `import std.io.println;\n\ndef main(): int {\n    let greeting: string = "Hello, world";\n    println(greeting);\n    return 0;\n}\n`,
 };
 
